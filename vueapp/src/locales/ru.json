@@ -44,7 +44,8 @@
     "tags": "Теги"
   },
   "buttons": {
-    "readMore": "Читать далее"
+    "readMore": "Читать далее",
+    "retry": "Повторить"
   },
   "pagination": {
     "prev": "← Назад",

@@ -75,16 +75,18 @@
         box-shadow: 0 2px 30px rgba(0, 0, 0, 0.1);
         position: sticky;
         top: 0;
-        z-index: 1000;
+        max-width: 1200px;
+        /*z-index: 1000;*/
     }
 
     .nav-container {
-        max-width: 1200px;
+        
+        width: 100%;
         margin: 0 auto;
-        padding: 0 1.5rem;
+        padding: 0 1.0rem;
         display: flex;
         align-items: center;
-        justify-content: space-between;
+        justify-content: flex-start;
         height: 70px;
     }
 
@@ -229,6 +231,7 @@
     @media (max-width: 768px) {
         .nav-container {
             padding: 0 1rem;
+            justify-content: space-between;
         }
 
         .mobile-toggle {
@@ -275,6 +278,7 @@
     @media (max-width: 480px) {
         .nav-container {
             height: 60px;
+            justify-content: space-between;
         }
 
         .brand-logo {

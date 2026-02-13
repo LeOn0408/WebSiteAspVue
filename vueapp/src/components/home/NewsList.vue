@@ -95,11 +95,11 @@
         computed: {
             displayedArticles(): any {
                 if (this.loading) {
-                    return Array.from({ length: 3 }, (_, index) => ({
+                    return Array.from({ length: 6 }, (_, index) => ({
                         placeholderId: `placeholder-${index}`,
                     }));
                 }
-                return this.articles.slice(0, 3); // Показываем только 3 статьи на главной
+                return this.articles.slice(0, 6); // 
             },
         },
         created() {

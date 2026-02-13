@@ -1,19 +1,5 @@
 <template>
     <div class="home-page">
-        <!-- home Section -->
-        <section class="home-section text-center">
-            <div class="container">
-                <div class="home-content">
-                    <h1 class="home-title animate-fade-in">
-                        {{ $t('home.welcome') }}
-                    </h1>
-                    <p class="home-subtitle animate-fade-in-delayed">
-                        {{ $t('home.description') }}
-                    </p>
-                </div>
-            </div>
-        </section>
-
         <!-- News Section -->
         <section class="news-section">
             <div class="container">

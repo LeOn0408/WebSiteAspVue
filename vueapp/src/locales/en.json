@@ -34,7 +34,8 @@
     "tags": "Tags"
   },
   "buttons": {
-    "readMore": "Read More"
+    "readMore": "Read More",
+    "retry": "Retry"
   },
   "pagination": {
     "prev": "← Previous",

@@ -1,14 +1,5 @@
 <template>
     <div class="about-page">
-        <!-- head Section -->
-        <section class="about-head">
-            <div class="container">
-                <div class="head-content text-center">
-                    <h1 class="head-title">{{ $t('about.title') }}</h1>
-                </div>
-            </div>
-        </section>
-
         <!-- Main Content -->
         <section class="about-content">
             <div class="container">

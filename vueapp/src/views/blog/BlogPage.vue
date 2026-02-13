@@ -1,14 +1,5 @@
 <template>
     <div class="blog-page">
-        <!-- home Section -->
-        <section class="blog-home">
-            <div class="container">
-                <div class="home-content text-center">
-                    <h1 class="home-title">Блог</h1>
-                    <p class="home-subtitle">Последние новости и статьи</p>
-                </div>
-            </div>
-        </section>
 
         <!-- Content Section -->
         <section class="blog-content">
