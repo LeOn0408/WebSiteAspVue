@@ -81,18 +81,22 @@
                             <h3>{{ $t('about.contact.title') }}</h3>
                         </div>
                         <div class="contact-actions">
+                            <!-- Telegram -->
                             <a href="https://t.me/aparshukov"
-                               class="telegram-btn"
                                target="_blank"
-                               rel="noopener noreferrer">
-                                <div class="btn-content">
-                                    <i class="bi bi-telegram"></i>
-                                    <div class="btn-text">
-                                        <span class="btn-title">{{ $t('about.contact.telegram') }}</span>
-                                        <span class="btn-subtitle">Написать сообщение</span>
-                                    </div>
-                                </div>
-                                <i class="bi bi-arrow-up-right"></i>
+                               class="contact-btn telegram">
+                                <i class="bi bi-telegram"></i>
+                                <span>Написать в Telegram</span>
+                            </a>
+
+                            <!-- MAX -->
+                            <a href="https://max.ru/u/f9LHodD0cOKgALUNnlx2b6y6K7XHINMzpArYSmeyre2Ta5N10RlRoJ6NYIY"
+                               target="_blank"
+                               class="contact-btn max">
+                                <img src="@/assets/images/max-messenger-sign-logo.svg"
+                                     alt="MAX"
+                                     class="contact-icon" />
+                                <span>Связаться через MAX</span>
                             </a>
                         </div>
                     </div>
@@ -334,30 +338,49 @@
 
     .contact-actions {
         display: flex;
-        justify-content: center;
+        gap: 12px;
+        flex-wrap: wrap; /* чтобы на мобиле не ломалось */
     }
 
-    .telegram-btn {
+    .contact-btn {
         display: flex;
         align-items: center;
-        justify-content: space-between;
-        width: 100%;
-        max-width: 300px;
-        padding: 1.25rem 1.5rem;
-        background: linear-gradient(135deg, #0088cc 0%, #0077b5 100%);
+        gap: 8px;
+        padding: 10px 16px;
+        border-radius: 12px;
         color: white;
         text-decoration: none;
-        border-radius: 16px;
-        transition: all 0.3s ease;
-        box-shadow: 0 4px 15px rgba(0, 136, 204, 0.3);
-        border: 1px solid rgba(255, 255, 255, 0.2);
+        font-weight: 500;
+        transition: transform .15s ease, box-shadow .15s ease;
     }
 
-        .telegram-btn:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 8px 25px rgba(0, 136, 204, 0.4);
-            color: white;
+        .contact-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,.15);
         }
+
+        /* Telegram */
+        .contact-btn.telegram {
+            background: #2aabee;
+        }
+
+        /* MAX — твой градиент */
+        .contact-btn.max {
+            background: #de6161;
+            background: -webkit-linear-gradient(to left, #de6161, #2657eb);
+            background: linear-gradient(to left, #de6161, #2657eb);
+        }
+
+    .contact-icon {
+        width: 18px;
+        height: 18px;
+        filter: brightness(0) invert(1); /* если svg тёмный — станет белым */
+    }
+
+    .contact-icon {
+        width: 20px;
+        height: 20px;
+    }
 
     .btn-content {
         display: flex;
