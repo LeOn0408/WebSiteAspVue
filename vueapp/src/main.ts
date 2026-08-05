@@ -8,6 +8,7 @@ import 'font-awesome/css/font-awesome.min.css';
 import { i18n } from './i18n'
 import { Logger } from './lib/services/Logger';
 import store, { key } from './store';
+import VueYandexMetrika from 'vue3-yandex-metrika'
 
 store.commit('setPreferredLocale', i18n.global.locale.value as 'ru' | 'en')
 
@@ -35,5 +36,21 @@ router.beforeEach(async (to, from, next) => {
 app.use(router)
 app.use(store, key)
 app.use(i18n)
+
+const metrikaId = import.meta.env.VITE_YANDEX_METRIKA_ID
+if (metrikaId && metrikaId !== '0') {
+    app.use(VueYandexMetrika, {
+        id: metrikaId,
+        params: {
+            clickmap: true,
+            trackLinks: true,
+            accurateTrackBounce: true,
+            webvisor: true,
+        },
+        router: router,
+        ignoreRoutes: ['/admin', '/login'],
+    })
+}
+
 app.provide('logger', new Logger())
 app.mount('#app')

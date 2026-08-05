@@ -57,8 +57,7 @@ export default {
                     hashPass,
                     username: user.username
                 });
-                context.commit('login', result.data)
-                return true;
+                return result;
             }
 
             catch (error: any) {

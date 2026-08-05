@@ -373,6 +373,30 @@
         -webkit-line-clamp: 2;
         -webkit-box-orient: vertical;
         overflow: hidden;
+        position: relative;
+    }
+
+    .article-title::before {
+        content: 'IT';
+        position: absolute;
+        left: -20px;
+        top: 50%;
+        transform: translateY(-50%);
+        font-size: 0.6rem;
+        font-weight: 800;
+        color: #667eea;
+        opacity: 0.3;
+    }
+
+    .article-title::after {
+        content: 'GAMING';
+        position: absolute;
+        right: -20px;
+        bottom: 4px;
+        font-size: 0.5rem;
+        font-weight: 800;
+        color: #ff6b6b;
+        opacity: 0.3;
     }
 
     .article-meta {
@@ -380,6 +404,30 @@
         gap: 1rem;
         font-size: 0.875rem;
         color: #6c757d;
+        position: relative;
+    }
+
+    .article-meta::before {
+        content: 'IT';
+        position: absolute;
+        left: -15px;
+        top: 50%;
+        transform: translateY(-50%);
+        font-size: 0.4rem;
+        font-weight: 800;
+        color: #667eea;
+        opacity: 0.3;
+    }
+
+    .article-meta::after {
+        content: 'GAMING';
+        position: absolute;
+        right: -15px;
+        bottom: 2px;
+        font-size: 0.4rem;
+        font-weight: 800;
+        color: #ff6b6b;
+        opacity: 0.3;
     }
 
     .meta-item {

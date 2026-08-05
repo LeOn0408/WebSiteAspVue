@@ -17,7 +17,7 @@ export function createAxios(): AxiosInstance {
             const token = localStorage.getItem('token');
             const userRaw = localStorage.getItem('user');
             if (!token || !userRaw)
-                return error;
+                return Promise.reject(error);
             const refreshInstance = axios.create({ baseURL: "/api" });
             return new Promise((resolve, reject) => {
                 refreshInstance
@@ -34,7 +34,7 @@ export function createAxios(): AxiosInstance {
                     );
             });
         }
-
+        return Promise.reject(error);
     });
     return instance;
 }

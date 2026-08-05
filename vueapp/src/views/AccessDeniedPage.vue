@@ -1,4 +1,5 @@
 <template>
+    <Login></Login>
     <div class="access-denied-container">
         <div class="access-denied-card">
             <div class="access-denied-icon">
@@ -32,8 +33,9 @@
             </div>-->
         </div>
 
-        <Login></Login>
+
     </div>
+
 </template>
 <script lang="ts">
     import { defineComponent, defineAsyncComponent } from 'vue';

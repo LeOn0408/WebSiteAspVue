@@ -76,6 +76,30 @@
                         </router-link>
                     </div>-->
                 </div>
+
+                <div class="similar-articles" v-if="similarArticles.length">
+                    <h3 class="similar-title">Похожие статьи</h3>
+                    <div class="similar-grid">
+                        <div v-for="item in similarArticles" :key="item.id" class="similar-card">
+                            <router-link :to="`/article/${item.id}`" class="card-link">
+                                <div class="card-image">
+                                    <img :src="getArticleImage(item)" :alt="item.title">
+                                </div>
+                                <div class="card-content">
+                                    <h4 class="card-title">{{ item.title }}</h4>
+                                    <div class="card-meta">
+                                        <span class="card-date">{{ localeDate(item.creationDate) }}</span>
+                                        <div class="card-tags">
+                                            <span v-for="tag in item.tags.slice(0,2)" :key="tag.id" class="card-tag">
+                                                {{ tag.title }}
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </router-link>
+                        </div>
+                    </div>
+                </div>
             </div>
         </article>
 
@@ -121,11 +145,13 @@
                 nextArticle: null as any,
                 isLiked: false,
                 likeCount: 0,
+                similarArticles: [] as any[], 
             };
         },
         async created() {
             await this.loadArticle();
             await this.loadNavigation();
+            this.loadSimilarArticles();
         },
         methods: {
             async loadArticle() {
@@ -147,6 +173,16 @@
                 if (currentIndex < articles.length - 1) {
                     this.nextArticle = articles[currentIndex + 1];
                 }
+            },
+            async loadSimilarArticles() {
+                // Заглушка: берём первые 3 статьи из общего списка, исключая текущую
+                const articleService = new ArticleService();
+                const response = await articleService.getArticlesByPageAsync(1, 10);
+                const allArticles = response.items || [];
+                // Фильтруем текущую статью (по id) и берём первые 3
+                this.similarArticles = allArticles
+                    .filter((a: any) => a.id !== this.article?.id)
+                    .slice(0, 3);
             },
             localeDate(date: string) {
                 return Helper.FormatDate(date);
@@ -526,6 +562,142 @@
         .skeleton-text.short {
             width: 70%;
         }
+
+    .similar-articles {
+        margin-top: 3rem;
+        padding-top: 2rem;
+        border-top: 1px solid #e9ecef;
+    }
+
+    .similar-title {
+        font-size: 1.75rem;
+        font-weight: 700;
+        color: #2c3e50;
+        margin-bottom: 1.5rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+
+        &::before {
+            content: '';
+            width: 4px;
+            height: 28px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 2px;
+        }
+    }
+
+    .similar-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        gap: 2rem;
+    }
+
+    .similar-card {
+        background: white;
+        border-radius: 16px;
+        overflow: hidden;
+        transition: all 0.3s ease;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        border: 1px solid rgba(0, 0, 0, 0.05);
+
+        &:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 24px rgba(0, 0, 0, 0.1);
+        }
+    }
+
+    .card-link {
+        text-decoration: none;
+        color: inherit;
+        display: block;
+    }
+
+    .card-image {
+        width: 100%;
+        height: 160px;
+        overflow: hidden;
+        background: #f0f2f5;
+
+        img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.3s ease;
+        }
+
+        &:hover img {
+            transform: scale(1.05);
+        }
+    }
+
+    .card-content {
+        padding: 1.25rem;
+    }
+
+    .card-title {
+        font-size: 1.125rem;
+        font-weight: 600;
+        color: #2c3e50;
+        margin-bottom: 0.75rem;
+        line-height: 1.4;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        position: relative;
+    }
+
+    .card-title::before {
+        content: 'IT';
+        position: absolute;
+        left: -18px;
+        top: 50%;
+        transform: translateY(-50%);
+        font-size: 0.5rem;
+        font-weight: 800;
+        color: #667eea;
+        opacity: 0.3;
+    }
+
+    .card-title::after {
+        content: 'GAMING';
+        position: absolute;
+        right: -18px;
+        bottom: 4px;
+        font-size: 0.5rem;
+        font-weight: 800;
+        color: #ff6b6b;
+        opacity: 0.3;
+    }
+
+    .card-meta {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 0.75rem;
+        color: #6c757d;
+    }
+
+    .card-date {
+        white-space: nowrap;
+    }
+
+    .card-tags {
+        display: flex;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+    }
+
+    .card-tag {
+        background: #f0f2f5;
+        padding: 0.25rem 0.6rem;
+        border-radius: 12px;
+        font-size: 0.7rem;
+        font-weight: 500;
+        color: #667eea;
+    }
+
 
     @keyframes loading {
         0% {

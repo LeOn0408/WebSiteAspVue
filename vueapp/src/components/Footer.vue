@@ -121,6 +121,29 @@
         position: relative;
     }
 
+    .footer-link::before {
+        content: 'IT';
+        position: absolute;
+        left: -18px;
+        top: 50%;
+        transform: translateY(-50%);
+        font-size: 0.5rem;
+        font-weight: 800;
+        color: #667eea;
+        opacity: 0.3;
+    }
+
+    .footer-link::after {
+        content: 'GAMING';
+        position: absolute;
+        right: -18px;
+        bottom: 2px;
+        font-size: 0.5rem;
+        font-weight: 800;
+        color: #ff6b6b;
+        opacity: 0.3;
+    }
+
         .footer-link::after {
             content: '';
             position: absolute;

@@ -14,8 +14,9 @@
                     </label>
                     <input v-model="password" type="password" class="form-control" id="password" required>
                 </div>
-                <!--TODO:Add validation. Can be implemented from bootstrap 5-->
-                <div class="invalid-feedback"></div>
+                <!--<div v-if = "error" class="alert alert-danger" role="alert">-->
+                    {{error}}
+                <!--</div>-->
             </div>
         </template>
         <template v-slot:footer>
@@ -37,7 +38,7 @@
         },
         data() {
             return {
-                isVisible: false,
+                //isVisible: false,
                 lang: this.$t,
                 username: "",
                 password: "",
@@ -53,27 +54,43 @@
             ...mapActions('auth',{
                 auth: 'login'
             }),
-            login(){
+            login() {
+                this.error = "";
                 if (!this.username.trim() || !this.password.trim()) {
                     this.error = this.lang('login.emptyFields');
                     return;
                     
                 }
                 this.auth({ username: this.username, password: this.password })
-                    .then(() => {
+                    .then((response) => {
+
                         const redirect = this.$route.query.redirect as string | undefined;
-                        this.isVisible = false;
                         if (redirect) {
                             this.$router.push(decodeURIComponent(redirect));
                         }
-                        //else {
-                        //    this.$emit('close');
+                        //if (response.error) {
+                        //    const redirect = this.$route.query.redirect as string | undefined;
+                        //    this.error = response.error //this.lang('login.failed');
+                        //    if (!redirect) {
+                        //        this.$router.push('/');
+                        //    }
+
+                        //}
+                        //else
+                        //{
+                        //    const redirect = this.$route.query.redirect as string | undefined;
+                        //    if (redirect) {
+                        //        this.$router.push(decodeURIComponent(redirect));
+                        //    }
                         //}
                     })
                     .catch((err) => {
+                        console.log("Ошибка");
+                        console.log(err);
                         if (err.response && err.response.status === 401) {
                             const redirect = this.$route.query.redirect as string | undefined;
 
+                            this.error = this.lang('login.failed');
                             if (!redirect) {
                                 this.$router.push('/');
                             }
@@ -87,4 +104,5 @@
 </script>
 
 <style>
+    
 </style>
