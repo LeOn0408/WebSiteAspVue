@@ -1,57 +1,92 @@
+using System.Text;
 using Mapster;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.CookiePolicy;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using webapi;
+using webapi.Model.Config;
 using webapi.Services;
 using webapi.Services.Blog;
 using webapi.Services.User;
+using FluentValidation;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddOptions<JwtSettings>()
+    .Bind(builder.Configuration.GetSection("JwtSettings"))
+    .ValidateDataAnnotations()
+    .Validate(settings => !string.IsNullOrWhiteSpace(settings.SecurityKey), "SecurityKey must not be empty!")
+    .ValidateOnStart();
+
+var corsOrigins = builder.Configuration.GetSection("CorsSettings:AllowedOrigins").Get<string[]>() ?? [];
+builder.Services.AddCors(options =>
+{
+    options.AddDefaultPolicy(policy =>
+    {
+        policy.WithOrigins(corsOrigins)
+              .AllowCredentials()
+              .AllowAnyMethod()
+              .AllowAnyHeader();
+    });
+});
+
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+builder.Services.AddProblemDetails();
+builder.Services.AddValidatorsFromAssemblyContaining<Program>();
 
 builder.Services.AddControllers().AddNewtonsoftJson(options =>
     options.SerializerSettings.ReferenceLoopHandling = Newtonsoft.Json.ReferenceLoopHandling.Ignore
 ); ;
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+
+var jwtSettings = builder.Configuration.GetSection("JwtSettings").Get<JwtSettings>();
+if (jwtSettings == null || string.IsNullOrWhiteSpace(jwtSettings.SecurityKey))
+{
+    throw new InvalidOperationException(
+        "КРИТИЧЕСКАЯ ОШИБКА КОНФИГУРАЦИИ: JwtSettings:SecurityKey отсутствует или пустой! " +
+        "Проверьте appsettings.json");
+}
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
 {
-    var authOption = new AuthOptions(builder.Configuration);
     options.TokenValidationParameters = new TokenValidationParameters
     {
-        // указывает, будет ли валидироваться издатель при валидации токена
         ValidateIssuer = true,
-        // строка, представляющая издателя
-        ValidIssuer = authOption.Issuer,
-        // будет ли валидироваться потребитель токена
+        ValidIssuer = jwtSettings?.Issuer,
         ValidateAudience = true,
-        // установка потребителя токена
-        ValidAudience = authOption.Audience,
-        // будет ли валидироваться время существования
+        ValidAudience = jwtSettings?.Audience,
         ValidateLifetime = true,
-        // установка ключа безопасности
-        IssuerSigningKey = authOption.GetSymmetricSecurityKey(),
-        // валидация ключа безопасности
+        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSettings?.SecurityKey ?? throw new Exception("JWT Key is missing"))),
         ValidateIssuerSigningKey = true,
     };
+
+    options.Events = new JwtBearerEvents
+    {
+        OnMessageReceived = context =>
+        {
+            var accessToken = context.Request.Cookies["X-Access-Token"];
+            if (!string.IsNullOrEmpty(accessToken))
+            {
+                context.Token = accessToken;
+            }
+            return Task.CompletedTask;
+        }
+    };
 });
+
 builder.Services.AddAuthorization();
 
 builder.Services.AddMapster();
 
-builder.Services.AddTransient<
-    IBlogService, BlogService>();
-builder.Services.AddTransient<
-    IUserService, UserService>(); 
-builder.Services.AddTransient<
-    AuthenticateService>();
-
-builder.Services.AddCors();
+builder.Services.AddTransient<IBlogService, BlogService>();
+builder.Services.AddTransient<IUserService, UserService>(); 
+builder.Services.AddTransient<AuthenticateService>();
+builder.Services.AddTransient<DataSeeder>();
 
 
 
 string connection = builder.Configuration.GetConnectionString("DefaultConnection");
-
 ServerVersion version = ServerVersion.AutoDetect(connection);
 builder.Services.AddDbContext<DataContext>(options =>
     options.UseMySql(connection, version,
@@ -66,10 +101,20 @@ builder.Services.AddDbContext<DataContext>(options =>
 
 var app = builder.Build();
 
+app.UseExceptionHandler();
 app.UseHttpsRedirection();
-
 app.UseDefaultFiles();
 app.UseStaticFiles();
+app.UseCors();
+app.UseCookiePolicy(new CookiePolicyOptions
+{
+    MinimumSameSitePolicy = SameSiteMode.Strict,
+    HttpOnly = HttpOnlyPolicy.Always,
+    Secure = app.Environment.IsDevelopment()
+        ? CookieSecurePolicy.SameAsRequest
+        : CookieSecurePolicy.Always
+});
+
 app.UseAuthentication();
 app.UseAuthorization();
 
@@ -79,21 +124,24 @@ if (app.Environment.IsDevelopment())
     app.UseSwagger();
     app.UseSwaggerUI();
 }
-app.UseCors(x => x
-        .WithOrigins("https://localhost:5173")
-        .AllowCredentials()
-        .AllowAnyMethod()
-        .AllowAnyHeader());
-app.UseCookiePolicy(new CookiePolicyOptions
-{
-    MinimumSameSitePolicy = SameSiteMode.Strict,
-    HttpOnly = HttpOnlyPolicy.Always,
-    Secure = CookieSecurePolicy.Always
-});
 
-app.UseHttpsRedirection();
 
 app.MapControllers();
 app.MapFallbackToFile("index.html");
+
+using (var scope = app.Services.CreateScope())
+{
+    var services = scope.ServiceProvider;
+    try
+    {
+        var seeder = services.GetRequiredService<DataSeeder>();
+        await seeder.SeedAdminAsync();
+    }
+    catch (Exception ex)
+    {
+        var logger = services.GetRequiredService<ILogger<Program>>();
+        logger.LogError(ex, "Ошибка при создании начальных данных (seed).");
+    }
+}
 
 app.Run();

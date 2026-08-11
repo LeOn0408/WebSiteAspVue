@@ -1,13 +1,15 @@
-using Mapster;
-using Microsoft.AspNetCore.Authentication.OAuth;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
+using System.Text;
+using Mapster;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Tokens;
+using webapi.Model.Config;
 using webapi.Model.DTO;
 using webapi.Model.Entities;
 using webapi.Model.User;
-using webapi.Services;
+
 
 namespace webapi.Services.User
 {
@@ -15,31 +17,38 @@ namespace webapi.Services.User
     {
         private readonly IConfiguration _configuration;
         private readonly DataContext _applicationContext;
+        private readonly JwtSettings _jwtSettings;
 
-        public AuthenticateService(IConfiguration configuration, DataContext applicationContext)
+        public AuthenticateService(IConfiguration configuration, DataContext applicationContext, IOptions<JwtSettings> jwtSettings)
         {
             _configuration = configuration;
             _applicationContext = applicationContext;
+            _jwtSettings = jwtSettings.Value;
         }
 
         public AuthenticatedUser GetAuthenticatedUser(string login, string hashPass)
         {
-            AuthenticatedUser authenticatedUser;
-            if (login == "admin")
-            {
-                authenticatedUser = GetAuthenticateAdmin(hashPass);
-            }
-            else
-            {
-                //TODO: Сделать для других пользователей
-                return new AuthenticatedUser("Доступ только для администраторов");
-            }
-            if (authenticatedUser.IsUserValid)
-            {
-                authenticatedUser.SetJwtToken(GetJwtToken(authenticatedUser.User));
-                authenticatedUser.SetRefreshToken(CreateRefreshToken(authenticatedUser.User));
+            var userEntity = _applicationContext.Users.FirstOrDefault(x => x.UserName == login);
 
+            if (userEntity == null)
+            {
+                return new AuthenticatedUser("Неверный логин или пароль");
             }
+
+            // Проверяем пароль (сравниваем хеши)
+            if (userEntity.Password != hashPass && userEntity.Password != Password.Hash(hashPass))
+            {
+                return new AuthenticatedUser("Неверный логин или пароль");
+            }
+
+            // Преобразуем Entity в DTO
+            var userDto = userEntity.Adapt<UserDto>();
+
+            // Создаем AuthenticatedUser и генерируем токены
+            var authenticatedUser = new AuthenticatedUser(userDto);
+            authenticatedUser.SetJwtToken(GetJwtToken(userDto));
+            authenticatedUser.SetRefreshToken(CreateRefreshToken(userDto));
+
             return authenticatedUser;
         }
 
@@ -64,16 +73,20 @@ namespace webapi.Services.User
         {
             AuthOptions authOptions = new(_configuration);
             var claims = new List<Claim> {
+                new(ClaimTypes.NameIdentifier, user.Id.ToString()),
                 new(ClaimTypes.Name, user.UserName),
-                //TODO: Add role
-                new(ClaimTypes.Role, user.IsAdmin?"admin":"")
+                new(ClaimTypes.Role, user.IsAdmin ? "Admin" : "User")
             };
+
+            var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_jwtSettings.SecurityKey));
+            var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+
             var jwt = new JwtSecurityToken(
-                    issuer: authOptions.Issuer,
-            audience: authOptions.Audience,
-            claims: claims,
-            expires: DateTime.Now.Add(TimeSpan.FromMinutes(15)), // время действия 15 минут
-                    signingCredentials: new SigningCredentials(authOptions.GetSymmetricSecurityKey(), SecurityAlgorithms.HmacSha256));
+                issuer: _jwtSettings.Issuer,
+                audience: _jwtSettings.Audience,
+                claims: claims,
+                expires: DateTime.UtcNow.Add(TimeSpan.FromMinutes(15)),
+                signingCredentials: creds);
 
             return jwt;
         }
@@ -102,48 +115,6 @@ namespace webapi.Services.User
                 tokenDatabase.Token = token.Token;
                 tokenDatabase.TokenExpiryDate = token.TokenExpiryDate;
                 _applicationContext.SaveChanges();
-            }
-        }
-
-        private AuthenticatedUser GetAuthenticateAdmin(string hashPassword)
-        {
-            string passwordSystem = _configuration.GetSection("SecurityPass").Value ?? throw new Exception("SecurityPass not specified");
-            UserEntity admin = _applicationContext.Users.FirstOrDefault(x => x.UserName == "admin");
-            if (admin == null)
-            {
-
-                if (!string.IsNullOrEmpty(passwordSystem) && hashPassword == Password.Hash(passwordSystem))
-                {
-                    admin = new UserEntity()
-                    {
-                        UserName = "admin",
-                        Password = Password.Hash(passwordSystem),
-                        Email = _configuration.GetSection("AdminMail").Value ?? "enter_your_email@mail.com"
-                    };
-                    admin.FirstName ??= admin.UserName;
-                    admin.LastName ??= admin.UserName;
-                    _applicationContext.Users.Add(admin);
-                    
-                    if (_applicationContext.SaveChanges() > 0)
-                    {
-                        return new AuthenticatedUser(admin.Adapt<UserDto>());
-                    }
-
-                    return new AuthenticatedUser("Error when creating an account");
-                }
-                else
-                {
-                    return new AuthenticatedUser("Error! Invalid username/password.");
-                }
-            }
-
-            if (admin.Password == hashPassword || hashPassword == Password.Hash(passwordSystem))
-            {
-                return new AuthenticatedUser(admin.Adapt<UserDto>());
-            }
-            else
-            {
-                return new AuthenticatedUser("Error! Invalid username/password.");
             }
         }
     }

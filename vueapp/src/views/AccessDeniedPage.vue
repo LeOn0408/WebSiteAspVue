@@ -63,15 +63,6 @@
             ...mapActions('auth', {
                 init: 'init'
             }),
-        },
-        async created() {
-            try {
-                await this.init();
-                // Теперь this.isLoggedIn уже обновлен через mapState
-                console.log('Auth status:', this.isLoggedIn);
-            } catch (error) {
-                console.error('Initialization failed:', error);
-            }
         }
 
     });

@@ -1,40 +1,41 @@
-import axios, { type AxiosInstance} from 'axios';
-import { Helper } from './helper';
-
+import axios, { type AxiosInstance } from 'axios';
 
 export function createAxios(): AxiosInstance {
+    const instance = axios.create({
+        timeout: 10000,
+        withCredentials: true, // 
+    });
 
-    const instance = axios.create();
     instance.defaults.headers.post['Content-Type'] = 'application/json';
-    instance.interceptors.request.use(config => {
 
-        config.headers.Authorization = Helper.getAuthHeader();
-        return config;
-    });
+    instance.interceptors.response.use(
+        response => response,
+        async error => {
+            const originalRequest = error.config;
 
-    instance.interceptors.response.use(response => response, error => {
-        if (error.response.status === 401) {
-            const token = localStorage.getItem('token');
-            const userRaw = localStorage.getItem('user');
-            if (!token || !userRaw)
-                return Promise.reject(error);
-            const refreshInstance = axios.create({ baseURL: "/api" });
-            return new Promise((resolve, reject) => {
-                refreshInstance
-                    .post("/refresh-token")
-                    .then((result) => {
-                        localStorage.setItem('user', JSON.stringify(result.data.user));
-                        localStorage.setItem('token', result.data.jwtToken);
-                        error.config.headers.Authorization = `Bearer ${result.data.jwtToken}`;
-                        resolve(instance.request(error.config));
-                    }, reason => {
-                        localStorage.removeItem('user');
-                        reject(reason);
-                    }
-                    );
-            });
+            // Защита от рекурсии: не обрабатываем 401 на auth-эндпоинтах
+            const isAuthEndpoint =
+                originalRequest?.url?.includes('/refresh-token') ||
+                originalRequest?.url?.includes('/validate') ||
+                originalRequest?.url?.includes('/authenticate') ||
+                originalRequest?.url?.includes('/user/me');
+
+            if (error.response?.status === 401 && !isAuthEndpoint && !originalRequest._retry) {
+                originalRequest._retry = true;
+
+                try {
+                    const refreshInstance = axios.create({ withCredentials: true });
+                    await refreshInstance.post("/api/refresh-token");
+                    // После успешного refresh повторяем оригинальный запрос
+                    return instance(originalRequest);
+                } catch (refreshError) {
+                    return Promise.reject(refreshError);
+                }
+            }
+
+            return Promise.reject(error);
         }
-        return Promise.reject(error);
-    });
+    );
+
     return instance;
 }

@@ -1,76 +1,93 @@
 import { Helper } from '@/lib/helper';
 import { type AxiosInstance } from "axios";
 import { createAxios } from "../../lib/factory";
-import { type authenticatedUser } from './authenticatedUser'
+import type { User, AuthResponse } from '@/types/user';
+
+export interface AuthState {
+    isLoggedIn: boolean;
+    user: User | null;
+    isInitialized: boolean; 
+}
 
 export default {
     namespaced: true,
     state: {
         isLoggedIn: false,
-        user:null
-    },
+        user: null,
+        isInitialized: false
+    } as AuthState,
+
     mutations: {
-        login(state: any, user: authenticatedUser) {
+        login(state: AuthState, user: User) {
             state.isLoggedIn = true;
-            state.user = user.user;
-            localStorage.setItem('user', JSON.stringify(user.user))
-            localStorage.setItem('token', user.jwtToken)
+            state.user = user;
         },
-        logout(state: any) {
+        logout(state: AuthState) {
             state.isLoggedIn = false;
             state.user = null;
-            localStorage.removeItem('user');
-            localStorage.removeItem('token');
+        },
+        setInitialized(state: AuthState) { 
+            state.isInitialized = true;
         }
-        
     },
+
     actions: {
-        async init(context: any,) {
-            const token = localStorage.getItem('token');
-            const userRaw = localStorage.getItem('user');
+        async init(context: any) {
+            if (context.state.isInitialized) {
+                return context.state.isLoggedIn;
+            }
 
-            if (token && userRaw) {
-                const axios: AxiosInstance = createAxios();
+            const axios: AxiosInstance = createAxios();
 
-                try {
-                    await axios.get('/api/validate');
-                    const user = JSON.parse(userRaw);
-                    context.commit('login', { user, jwtToken: token })
-                    return true;
+            try {
+                await axios.get('/api/validate');
+                const userResponse = await axios.get('/api/user/me');
+                const user: User = userResponse.data;
+
+                context.commit('login', user);
+                return true;
+            } catch (error: any) {
+                context.commit('logout');
+                return false;
+            } finally {
+                context.commit('setInitialized');
+            }
+        },
+
+        async login(context: any, credentials: { username: string, password: string }) {
+            const hashPass: string = await Helper.sha256(credentials.password);
+            const axios: AxiosInstance = createAxios();
+
+            try {
+                const result = await axios.post<AuthResponse>("/api/authenticate", {
+                    hashPass,
+                    username: credentials.username
+                });
+
+                if (result.data.user) {
+                    context.commit('login', result.data.user);
+                    context.commit('setInitialized');
                 }
 
-                catch (error: any) {
-                    context.commit('logout')
-                    return { error: error.message }
-
-                };
-            }
-            return false;
-        },
-        async login(context: any,
-            user: { username: string, password: string }) {
-
-            const hashPass: string = await Helper.sha256(user.password);
-            try {
-                const axios: AxiosInstance = createAxios();
-                const result = await axios.post("/api/authenticate", {
-                    hashPass,
-                    username: user.username
-                });
                 return result;
-            }
-
-            catch (error: any) {
-                context.commit('logout')
-                return { error: error.message }
-
+            } catch (error: any) {
+                context.commit('logout');
+                context.commit('setInitialized');
+                return { error: error.response?.data?.title || error.message };
             }
         },
-        async logout(context: any)
-        {
-            context.commit('logout')
-        }
 
+        async logout(context: any) {
+            const axios: AxiosInstance = createAxios();
+
+            try {
+                await axios.post('/api/logout');
+            } catch (error) {
+                console.error('Logout error:', error);
+            }
+
+            context.commit('logout');
+            context.commit('setInitialized');
+        }
     }
 };
-

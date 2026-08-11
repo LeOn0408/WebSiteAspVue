@@ -73,10 +73,8 @@
         backdrop-filter: blur(20px);
         border-bottom: 1px solid rgba(255, 255, 255, 0.2);
         box-shadow: 0 2px 30px rgba(0, 0, 0, 0.1);
-        position: sticky;
-        top: 0;
         max-width: 1200px;
-        /*z-index: 1000;*/
+        width: 100%;
     }
 
     .nav-container {

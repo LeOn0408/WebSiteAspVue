@@ -7,6 +7,7 @@ import userModule from './modules/user.module';
 export interface AuthState {
     isLoggedIn: boolean;
     user: any | null;
+    isInitialized: boolean;
 }
 
 export interface RootState {
@@ -26,7 +27,7 @@ export default createStore<State>({
     },
     state: {
         preferredLocale: 'ru',
-        auth: { isLoggedIn: false, user: null }
+        auth: { isLoggedIn: false, user: null, isInitialized: false }
     } as State,
     mutations: {
         setPreferredLocale(state, locale: 'ru' | 'en') {

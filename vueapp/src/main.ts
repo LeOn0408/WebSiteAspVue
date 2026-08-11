@@ -14,11 +14,14 @@ store.commit('setPreferredLocale', i18n.global.locale.value as 'ru' | 'en')
 
 const app = createApp(App);
 
+
 router.beforeEach(async (to, from, next) => {
-    await store.dispatch('auth/init')
+    if (!store.state.auth.isInitialized) {
+        await store.dispatch('auth/init')
+    }
 
     const isAuthenticated = store.state.auth.isLoggedIn
-    
+
     if (to.matched.some(record => record.meta.requiresAuth)) {
         if (!isAuthenticated) {
             next({

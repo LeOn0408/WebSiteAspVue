@@ -2,18 +2,17 @@
     <div class="app-layout">
         <!-- Fixed Header -->
         <header class="app-header">
+            <AdminPanel class="admin-panel" @addNew="handleAddNew" />
             <Navigation class="nav-container" />
-            <AdminPanel class="admin-panel" />
         </header>
 
         <!-- Main Content -->
         <main class="app-main">
             <div class="main-container">
-                <!-- Main Content Area -->
                 <div class="content-area">
                     <div class="content-wrapper">
                         <router-view v-slot="{ Component }">
-                            <transition name="page-fade" mode="out-in">
+                            <transition name="page-fade">
                                 <component :is="Component" />
                             </transition>
                         </router-view>
@@ -40,6 +39,13 @@
             AdminPanel,
             Footer
         },
+        methods: {
+            handleAddNew() {
+                // TODO: логика добавления нового поста
+                console.log('Add new post');
+                // this.$router.push('/admin/new-post');
+            }
+        }
     });
 </script>
 
@@ -76,19 +82,13 @@
 
     .nav-container {
         position: relative;
-        z-index: 2;
+        z-index: 1;
     }
 
+
     .admin-panel {
-        position: absolute;
-        top: 100%;
-        left: 0;
-        right: 0;
-        z-index: 1;
-        background: rgba(255, 255, 255, 0.98);
-        backdrop-filter: blur(20px);
-        border-bottom: 1px solid rgba(0, 0, 0, 0.1);
-        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+        position: relative;
+        z-index: 1001;
     }
 
     .app-main {
@@ -160,7 +160,7 @@
 
         .content-wrapper {
             border-radius: 16px;
-            margin: 0 0.5rem;
+            margin: 0 0 0.5rem 0.5rem;
         }
 
             .content-wrapper:hover {
@@ -196,7 +196,7 @@
             left: -100%;
             width: 100%;
             height: 100%;
-            background: linear-gradient( 90deg, transparent, rgba(255, 255, 255, 0.6), transparent );
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.6), transparent);
             animation: loading-shimmer 1.5s infinite;
         }
 

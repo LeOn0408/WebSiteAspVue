@@ -9,6 +9,7 @@ public class AuthenticatedUser
 {
     public UserDto? User { get; init; }
 
+    [JsonIgnore]
     public string? JwtToken { get; private set; }
 
     [JsonIgnore]
