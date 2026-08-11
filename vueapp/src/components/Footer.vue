@@ -122,7 +122,6 @@
     }
 
     .footer-link::before {
-        content: 'IT';
         position: absolute;
         left: -18px;
         top: 50%;
@@ -134,7 +133,6 @@
     }
 
     .footer-link::after {
-        content: 'GAMING';
         position: absolute;
         right: -18px;
         bottom: 2px;

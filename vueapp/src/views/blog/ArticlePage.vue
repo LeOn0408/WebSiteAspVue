@@ -649,7 +649,6 @@
     }
 
     .card-title::before {
-        content: 'IT';
         position: absolute;
         left: -18px;
         top: 50%;
@@ -661,7 +660,6 @@
     }
 
     .card-title::after {
-        content: 'GAMING';
         position: absolute;
         right: -18px;
         bottom: 4px;

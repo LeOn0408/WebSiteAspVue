@@ -233,7 +233,6 @@
     }
 
         .blog-home::before {
-            content: '';
             position: absolute;
             top: 0;
             left: 0;
@@ -377,7 +376,6 @@
     }
 
     .article-title::before {
-        content: 'IT';
         position: absolute;
         left: -20px;
         top: 50%;
@@ -389,7 +387,6 @@
     }
 
     .article-title::after {
-        content: 'GAMING';
         position: absolute;
         right: -20px;
         bottom: 4px;
@@ -408,7 +405,6 @@
     }
 
     .article-meta::before {
-        content: 'IT';
         position: absolute;
         left: -15px;
         top: 50%;
@@ -420,7 +416,6 @@
     }
 
     .article-meta::after {
-        content: 'GAMING';
         position: absolute;
         right: -15px;
         bottom: 2px;
