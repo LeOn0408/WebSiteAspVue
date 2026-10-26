@@ -20,6 +20,16 @@
                         <span class="nav-text">{{ $t(item.text) }}</span>
                         <span class="nav-indicator"></span>
                     </router-link>
+
+                    <!-- Внешняя ссылка на мини-игры -->
+                    <a href="https://games.aparshukov.ru"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       class="nav-link nav-link-external">
+                        <span class="nav-text">{{ $t('nav-menu.games') }}</span>
+                        <i class="bi bi-box-arrow-up-right nav-external-icon" aria-hidden="true"></i>
+                        <span class="nav-indicator"></span>
+                    </a>
                 </div>
 
                 <!-- Дополнительные элементы -->
@@ -189,6 +199,23 @@
 
     .nav-link.active .nav-indicator {
         width: 20px;
+    }
+
+    .nav-link-external {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+    }
+
+    .nav-external-icon {
+        font-size: 0.72rem;
+        opacity: 0.65;
+        transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+
+    .nav-link-external:hover .nav-external-icon {
+        opacity: 1;
+        transform: translateY(-1px);
     }
 
     .login-btn {

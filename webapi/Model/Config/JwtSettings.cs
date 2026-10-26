@@ -14,4 +14,11 @@ public class JwtSettings
     public string Audience { get; set; } = string.Empty;
 
     public int AccessTokenExpirationInMinutes { get; set; } = 60;
+
+    /// <summary>
+    /// Домен для cookie авторизации. Пусто — только текущий хост.
+    /// В Production задаётся ".aparshukov.ru", чтобы сессию видели поддомены
+    /// (например, games.aparshukov.ru).
+    /// </summary>
+    public string? CookieDomain { get; set; }
 }

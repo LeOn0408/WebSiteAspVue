@@ -79,10 +79,12 @@ builder.Services.AddAuthorization();
 
 builder.Services.AddMapster();
 
+builder.Services.AddSingleton<SecurePasswordService>();
 builder.Services.AddTransient<IBlogService, BlogService>();
 builder.Services.AddTransient<IUserService, UserService>(); 
 builder.Services.AddTransient<AuthenticateService>();
 builder.Services.AddTransient<DataSeeder>();
+
 
 
 

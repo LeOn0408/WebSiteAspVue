@@ -4,135 +4,150 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using webapi.Model.Config;
+using webapi.Model.DTO;
 using webapi.Model.User;
+using webapi.Services;
 using webapi.Services.User;
 
-namespace webapi.Controllers
+namespace webapi.Controllers;
+
+[Route("api")]
+[ApiController]
+public class AuthentificationController : ControllerBase
 {
-    [Route("api")]
-    [ApiController]
-    public class AuthentificationController : ControllerBase
+    private readonly IUserService _userService;
+    private readonly AuthenticateService _authenticateService;
+    private readonly IValidator<AuthorizationData> _validator;
+    private readonly IOptions<JwtSettings> _jwtSettings;
+
+    public AuthentificationController(
+        IUserService userService,
+        AuthenticateService authenticateService,
+        IValidator<AuthorizationData> validator,
+        IOptions<JwtSettings> jwtSettings)
     {
-        private readonly IUserService _userService;
-        private readonly JwtSettings _jwtSettings;
-        private readonly AuthenticateService _authenticateService;
-        private readonly IValidator<AuthorizationData> _validator;
-
-        public AuthentificationController(
-            IUserService userService,
-            AuthenticateService authenticateService,
-            IOptions<JwtSettings> jwtSettings,
-            IValidator<AuthorizationData> validator)
-        {
-            _userService = userService;
-            _authenticateService = authenticateService;
-            _jwtSettings = jwtSettings.Value;
-            _validator = validator;
-        }
-
-        [Route("authenticate")]
-        [HttpPost]
-        public async Task<IActionResult> GetAuthentification(AuthorizationData authorization)
-        {
-            var validationResult = await _validator.ValidateAsync(authorization);
-            if (!validationResult.IsValid)
-            {
-                return BadRequest(validationResult.Errors);
-            }
-
-            AuthenticatedUser authenticatedUser = _authenticateService.GetAuthenticatedUser(authorization.Username, authorization.HashPass);
-
-            if (!authenticatedUser.IsUserValid)
-            {
-                return Unauthorized(authenticatedUser?.ErrorMessage ?? "Token receipt error");
-            }
-            string? token = authenticatedUser?.JwtToken;
-            if (token == null)
-            {
-                return Unauthorized("Token receipt error");
-            }
-
-            var isDevelopment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") == "Development";
-
-            HttpContext.Response.Cookies.Append("X-Access-Token", token, new CookieOptions
-            {
-                HttpOnly = true,      
-                Secure = !isDevelopment,        
-                SameSite = isDevelopment ? SameSiteMode.Lax : SameSiteMode.Strict,
-                Expires = authenticatedUser?.RefreshToken?.TokenExpiryDate,
-                Path = "/"
-            });
-            return Ok(new
-            {
-                success = true,
-                user = authenticatedUser.User 
-            });
-        }
-
-        [Route("refresh-token")]
-        [HttpPost]
-        public ActionResult<AuthenticatedUser> AuthenticateByRefreshToken()
-        {
-            var token = HttpContext.Request.Cookies["X-Access-Token"];
-            if (token is null)
-                return Unauthorized("Token not found");
-            var authenticatedUser = _authenticateService.GetAuthenticatedUserByRefreshToken(token);
-            
-            if (authenticatedUser is null || !authenticatedUser.IsUserValid)
-                return Unauthorized("Invalid refresh token");
-            
-            if (!authenticatedUser.IsUserValid)
-            {
-                return Unauthorized(authenticatedUser.ErrorMessage);
-            }
-
-            HttpContext.Response.Cookies.Append("X-Access-Token", authenticatedUser.RefreshToken?.Token ?? string.Empty, new CookieOptions
-            {
-                HttpOnly = true,
-                Secure = true,
-                SameSite = SameSiteMode.Strict,
-                Expires = authenticatedUser.RefreshToken?.TokenExpiryDate,
-                Path = "/"
-            });
-            return Ok(new { success = true });
-        }
-
-        [Authorize]
-        [HttpGet][Route("validate")]
-        public IActionResult Validate()
-        {
-            return Ok(new { message = "Token is valid"});
-        }
-
-        [HttpPost("logout")]
-        public IActionResult Logout()
-        {
-            Response.Cookies.Delete("X-Access-Token");
-            return Ok(new { success = true });
-        }
-
-        [HttpGet("user/me")]
-        [Authorize]
-        public async Task<IActionResult> GetCurrentUser()
-        {
-            Claim? userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier);
-
-            if (userIdClaim == null || !int.TryParse(userIdClaim.Value, out int userId))
-            {
-                return Unauthorized(new { message = "User ID not found in token" });
-            }
-
-            // Получаем пользователя из БД
-            var user = _userService.Get(userId);
-
-            if (user == null)
-            {
-                return NotFound(new { message = "User not found" });
-            }
-
-            return Ok(user);
-        }
-
+        _userService = userService;
+        _authenticateService = authenticateService;
+        _validator = validator;
+        _jwtSettings = jwtSettings;
     }
-    public record AuthorizationData(string Username, string HashPass);
+
+    private CookieOptions GetSecureCookieOptions(DateTime expires)
+    {
+        var isDevelopment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") == "Development";
+        var cookieDomain = _jwtSettings.Value.CookieDomain;
+        return new CookieOptions
+        {
+            HttpOnly = true,
+            Secure = !isDevelopment, // только HTTPS в проде
+            SameSite = isDevelopment ? SameSiteMode.Lax : SameSiteMode.Strict,
+            // В проде ".aparshukov.ru" — сессия общая с games.aparshukov.ru.
+            Domain = string.IsNullOrWhiteSpace(cookieDomain) ? null : cookieDomain,
+            Expires = expires,
+            Path = "/"
+        };
+    }
+
+    [Route("authenticate")]
+    [HttpPost]
+    public async Task<IActionResult> GetAuthentification([FromBody] AuthorizationData authorization)
+    {
+        var validationResult = await _validator.ValidateAsync(authorization);
+        if (!validationResult.IsValid)
+        {
+            return BadRequest(validationResult.Errors);
+        }
+
+        AuthenticatedUser authenticatedUser = _authenticateService.GetAuthenticatedUser(authorization.Username, authorization.Password);
+
+        if (!authenticatedUser.IsUserValid)
+        {
+            return Unauthorized(new { message = authenticatedUser.ErrorMessage ?? "Invalid credentials" });
+        }
+
+        var accessExpiry = DateTime.UtcNow.AddMinutes(15);
+        Response.Cookies.Append("X-Access-Token", authenticatedUser.JwtToken, GetSecureCookieOptions(accessExpiry));
+
+        if (authenticatedUser.RefreshToken != null)
+        {
+            Response.Cookies.Append("X-Refresh-Token", authenticatedUser.RefreshToken.Token, GetSecureCookieOptions(authenticatedUser.RefreshToken.TokenExpiryDate));
+        }
+
+        return Ok(new { success = true, user = authenticatedUser.User });
+    }
+
+    [Route("refresh-token")]
+    [HttpPost]
+    public IActionResult AuthenticateByRefreshToken()
+    {
+        var refreshToken = HttpContext.Request.Cookies["X-Refresh-Token"];
+        if (string.IsNullOrEmpty(refreshToken))
+        {
+            return Unauthorized(new { message = "Refresh token not found" });
+        }
+
+        var authenticatedUser = _authenticateService.GetAuthenticatedUserByRefreshToken(refreshToken);
+
+        if (authenticatedUser == null || !authenticatedUser.IsUserValid)
+        {
+            ClearAuthCookies();
+            return Unauthorized(new { message = "Invalid or expired refresh token" });
+        }
+
+        var accessExpiry = DateTime.UtcNow.AddMinutes(15);
+        Response.Cookies.Append("X-Access-Token", authenticatedUser.JwtToken, GetSecureCookieOptions(accessExpiry));
+
+        if (authenticatedUser.RefreshToken != null)
+        {
+            Response.Cookies.Append("X-Refresh-Token", authenticatedUser.RefreshToken.Token, GetSecureCookieOptions(authenticatedUser.RefreshToken.TokenExpiryDate));
+        }
+
+        return Ok(new { success = true });
+    }
+
+    [Authorize]
+    [HttpGet("validate")]
+    public IActionResult Validate()
+    {
+        return Ok(new { message = "Token is valid" });
+    }
+
+
+    [HttpPost("logout")]
+    public IActionResult Logout()
+    {
+        ClearAuthCookies();
+        return Ok(new { success = true });
+    }
+
+    [Authorize]
+    [HttpPost("change-password")]
+    public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordRequest request)
+    {
+        var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier);
+        if (userIdClaim == null || !int.TryParse(userIdClaim.Value, out int userId))
+        {
+            return Unauthorized(new { message = "Не удалось определить пользователя" });
+        }
+
+        var result = await _userService.ChangePasswordAsync(userId, request.CurrentPassword, request.NewPassword);
+
+        if (!result.IsSuccess)
+        {
+            return BadRequest(new { message = result.ErrorMessage });
+        }
+
+        ClearAuthCookies();
+
+        return Ok(new { success = true, message = "Пароль успешно изменен. Пожалуйста, войдите заново." });
+    }
+
+    private void ClearAuthCookies()
+    {
+        var isDevelopment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") == "Development";
+        var options = GetSecureCookieOptions(DateTime.UtcNow.AddDays(-1)); // Устанавливаем прошедшую дату для удаления
+
+        Response.Cookies.Delete("X-Access-Token", options);
+        Response.Cookies.Delete("X-Refresh-Token", options);
+    }
 }

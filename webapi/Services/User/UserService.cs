@@ -1,5 +1,7 @@
-﻿using Mapster;
+using Mapster;
 using MapsterMapper;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using webapi.Model.DTO;
 using webapi.Model.Entities;
 
@@ -41,6 +43,28 @@ public class UserService : IUserService
     public bool Update(UserDto dto)
     {
         throw new NotImplementedException();
+    }
+
+    public async Task<(bool IsSuccess, string ErrorMessage)> ChangePasswordAsync(int userId, string currentPassword, string newPassword)
+    {
+        var user = await _applicationContext.Users.FindAsync(userId);
+        if (user == null)
+        {
+            return (false, "Пользователь не найден");
+        }
+
+        var passwordHasher = new PasswordHasher<UserEntity>();
+
+        var verificationResult = passwordHasher.VerifyHashedPassword(user, user.Password, currentPassword);
+        if (verificationResult == PasswordVerificationResult.Failed)
+        {
+            return (false, "Неверный текущий пароль");
+        }
+
+        user.Password = passwordHasher.HashPassword(user, newPassword);
+        await _applicationContext.SaveChangesAsync();
+
+        return (true, "Пароль успешно изменен");
     }
 
 }

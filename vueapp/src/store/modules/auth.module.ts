@@ -40,7 +40,6 @@ export default {
             const axios: AxiosInstance = createAxios();
 
             try {
-                await axios.get('/api/validate');
                 const userResponse = await axios.get('/api/user/me');
                 const user: User = userResponse.data;
 
@@ -55,7 +54,7 @@ export default {
         },
 
         async login(context: any, credentials: { username: string, password: string }) {
-            const hashPass: string = await Helper.sha256(credentials.password);
+            const hashPass: string = credentials.password;
             const axios: AxiosInstance = createAxios();
 
             try {

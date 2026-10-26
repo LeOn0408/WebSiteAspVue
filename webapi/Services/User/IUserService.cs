@@ -1,4 +1,4 @@
-﻿
+
 
 using webapi.Model.DTO;
 
@@ -11,4 +11,5 @@ public interface IUserService
     public bool Update(UserDto entity);
     public UserDto Get(int id);
     public IEnumerable<UserDto> GetAll();
+    public Task<(bool IsSuccess, string ErrorMessage)> ChangePasswordAsync(int userId, string currentPassword, string newPassword);
 }
