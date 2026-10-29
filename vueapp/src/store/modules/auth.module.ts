@@ -54,12 +54,11 @@ export default {
         },
 
         async login(context: any, credentials: { username: string, password: string }) {
-            const hashPass: string = credentials.password;
             const axios: AxiosInstance = createAxios();
 
             try {
                 const result = await axios.post<AuthResponse>("/api/authenticate", {
-                    hashPass,
+                    password: credentials.password,
                     username: credentials.username
                 });
 
