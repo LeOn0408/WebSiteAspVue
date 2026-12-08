@@ -54,7 +54,7 @@
         min-height: 100vh;
         display: flex;
         flex-direction: column;
-        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 50%, #ffffff 100%);
+        background: #f6f7f9;
         position: relative;
     }
 
@@ -74,10 +74,9 @@
         position: sticky;
         top: 0;
         z-index: 1000;
-        background: rgba(255, 255, 255, 0.95);
-        backdrop-filter: blur(20px);
-        border-bottom: 1px solid rgba(255, 255, 255, 0.2);
-        box-shadow: 0 2px 30px rgba(0, 0, 0, 0.08);
+        background: rgba(255, 255, 255, 0.92);
+        backdrop-filter: blur(16px);
+        border-bottom: 1px solid #eceef1;
     }
 
     .nav-container {
@@ -110,19 +109,12 @@
     }
 
     .content-wrapper {
-        background: rgba(255, 255, 255, 0.8);
-        backdrop-filter: blur(10px);
-        border-radius: 20px;
-        border: 1px solid rgba(255, 255, 255, 0.3);
-        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+        background: #ffffff;
+        border-radius: 14px;
+        border: 1px solid #eceef1;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
         overflow: hidden;
-        transition: all 0.3s ease;
     }
-
-        .content-wrapper:hover {
-            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.8);
-            transform: translateY(-2px);
-        }
 
     .app-footer {
         margin-top: auto;
@@ -238,6 +230,12 @@
     /* Global scroll behavior */
     html {
         scroll-behavior: smooth;
+    }
+
+    body {
+        font-family: "Inter", -apple-system, "Segoe UI", sans-serif;
+        letter-spacing: -0.005em;
+        -webkit-font-smoothing: antialiased;
     }
 
     /* Focus styles for accessibility */

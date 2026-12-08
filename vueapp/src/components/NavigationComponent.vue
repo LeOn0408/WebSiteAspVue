@@ -27,7 +27,6 @@
                        rel="noopener noreferrer"
                        class="nav-link nav-link-external">
                         <span class="nav-text">{{ $t('nav-menu.games') }}</span>
-                        <i class="bi bi-box-arrow-up-right nav-external-icon" aria-hidden="true"></i>
                         <span class="nav-indicator"></span>
                     </a>
                 </div>
