@@ -10,14 +10,6 @@
                             aparshukov.ru
                         </a>
                     </span>
-                    <div class="footer-meta">
-                        <a href="https://games.aparshukov.ru"
-                           target="_blank"
-                           rel="noopener noreferrer"
-                           class="footer-link">
-                            Мини-игры — games.aparshukov.ru
-                        </a>
-                    </div>
                 </div>
 
                 <!-- Правая часть -->

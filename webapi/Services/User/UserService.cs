@@ -11,11 +11,16 @@ public class UserService : IUserService
 {
     private readonly IConfiguration _configuration;
     private readonly DataContext _applicationContext;
+    private readonly SecurePasswordService _passwordService;
 
-    public UserService(IConfiguration configuration, DataContext applicationContext)
+    public UserService(
+        IConfiguration configuration,
+        DataContext applicationContext,
+        SecurePasswordService passwordService)
     {
         _configuration = configuration;
         _applicationContext = applicationContext;
+        _passwordService = passwordService;
     }
 
     public int Add(UserDto dto)
@@ -53,15 +58,15 @@ public class UserService : IUserService
             return (false, "Пользователь не найден");
         }
 
-        var passwordHasher = new PasswordHasher<UserEntity>();
+        var isCurrentPasswordValid = _passwordService.Verify(user.Password, currentPassword) ||
+            _passwordService.VerifyLegacySha256(user.Password, currentPassword);
 
-        var verificationResult = passwordHasher.VerifyHashedPassword(user, user.Password, currentPassword);
-        if (verificationResult == PasswordVerificationResult.Failed)
+        if (!isCurrentPasswordValid)
         {
             return (false, "Неверный текущий пароль");
         }
 
-        user.Password = passwordHasher.HashPassword(user, newPassword);
+        user.Password = _passwordService.Hash(newPassword);
         await _applicationContext.SaveChangesAsync();
 
         return (true, "Пароль успешно изменен");

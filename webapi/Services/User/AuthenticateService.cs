@@ -2,7 +2,6 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
 using Mapster;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -20,14 +19,18 @@ public class AuthenticateService
     private readonly IConfiguration _configuration;
     private readonly DataContext _applicationContext;
     private readonly JwtSettings _jwtSettings;
+    private readonly SecurePasswordService _passwordService;
 
-    private readonly PasswordHasher<UserEntity> _passwordHasher;
-
-    public AuthenticateService(IConfiguration configuration, DataContext applicationContext, IOptions<JwtSettings> jwtSettings)
+    public AuthenticateService(
+        IConfiguration configuration,
+        DataContext applicationContext,
+        IOptions<JwtSettings> jwtSettings,
+        SecurePasswordService passwordService)
     {
         _configuration = configuration;
         _applicationContext = applicationContext;
-        _passwordHasher = new PasswordHasher<UserEntity>();
+        _jwtSettings = jwtSettings.Value;
+        _passwordService = passwordService;
     }
 
     public AuthenticatedUser GetAuthenticatedUser(string login, string plainTextPassword)
@@ -39,11 +42,19 @@ public class AuthenticateService
             return new AuthenticatedUser("Неверный логин или пароль");
         }
 
-        var result = _passwordHasher.VerifyHashedPassword(userEntity, userEntity.Password, plainTextPassword);
-
-        if (result == PasswordVerificationResult.Failed)
+        if (!_passwordService.Verify(userEntity.Password, plainTextPassword))
         {
-            return new AuthenticatedUser("Неверный логин или пароль");
+            // Пароли, созданные до перехода на PasswordHasher, хранятся как SHA-256.
+            // При успешном входе сразу перехэшируем их в актуальный формат.
+            if (_passwordService.VerifyLegacySha256(userEntity.Password, plainTextPassword))
+            {
+                userEntity.Password = _passwordService.Hash(plainTextPassword);
+                _applicationContext.SaveChanges();
+            }
+            else
+            {
+                return new AuthenticatedUser("Неверный логин или пароль");
+            }
         }
 
         // Преобразуем Entity в DTO (Mapster)

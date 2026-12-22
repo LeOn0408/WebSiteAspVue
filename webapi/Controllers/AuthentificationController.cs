@@ -2,6 +2,7 @@ using System.Security.Claims;
 using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
 using webapi.Model.Config;
 using webapi.Model.DTO;
@@ -50,6 +51,7 @@ public class AuthentificationController : ControllerBase
 
     [Route("authenticate")]
     [HttpPost]
+    [EnableRateLimiting("auth")]
     public async Task<IActionResult> GetAuthentification([FromBody] AuthorizationData authorization)
     {
         var validationResult = await _validator.ValidateAsync(authorization);
@@ -78,6 +80,7 @@ public class AuthentificationController : ControllerBase
 
     [Route("refresh-token")]
     [HttpPost]
+    [EnableRateLimiting("auth")]
     public IActionResult AuthenticateByRefreshToken()
     {
         var refreshToken = HttpContext.Request.Cookies["X-Refresh-Token"];

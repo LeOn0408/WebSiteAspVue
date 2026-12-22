@@ -3,10 +3,27 @@
     "welcome": "Welcome!",
     "description": "My projects and the latest news from the world of IT and gaming",
     "myServers": "My Game Servers",
-    "news": "News",
+    "news": "Latest news",
+    "allNews": "all news",
+    "allGames": "all games",
+    "play": "Play",
+    "blogSubtitle": "What I built and updated — short and in order.",
     "blog": "Blog",
     "projects": "My Projects",
-    "read_more": "Read more"
+    "read_more": "Read more",
+    "hero": {
+      "name": "Alexander Parshukov",
+      "title": "Software engineer. Building backend, integrations and AI systems.",
+      "text": "Currently a lead software engineer at Motorica: .NET, Vue 3, PHP and Python, microservices in Docker, ETL on Airflow and RAG search in production. Hobby — studying game development.",
+      "stack": "Stack",
+      "focus": "Focus",
+      "focusValue": "integrations, ETL, LLM/RAG"
+    },
+    "games": {
+      "ut99": "Unreal Tournament 1999 in the browser",
+      "parma": "Voxel sandbox over WebSocket",
+      "arcade": "Mini-games catalog"
+    }
   },
   "nav-menu": {
     "main": "Home",
@@ -40,25 +57,35 @@
   },
   "pagination": {
     "prev": "← Previous",
-    "next": "Next →"
+    "next": "Next →",
+    "info": "Page {current} of {total}"
+  },
+  "errors": {
+    "title": "Something went wrong",
+    "default": "Failed to load data"
   },
   "about": {
     "title": "About Me",
-    "name": "Alexander — Software Engineer",
-    "description": "I'm a professional software developer with extensive experience in building enterprise solutions and web applications. I work on projects using ASP Core, Vue3, Blazor, Yii2, and Bitrix, and I also develop games with Unity.",
-    "professional": {
-      "title": "Professional Skills",
-      "experience": "Over 5 years of programming and development experience.",
-      "skills": "Proficient in C#, TypeScript, JavaScript, PHP, SQL, Unity, ASP.NET Core, Vue.js, and other technologies.",
-      "currentProjects": "Currently working on a corporate portal in Bitrix and a portal using Yii2."
-    },
-    "hobbies": {
-      "title": "Hobbies",
-      "description": "Game development, programming, learning new technologies, and solving complex problems."
+    "headName": "Alexander Parshukov",
+    "headBio": "Software engineer. Backend on .NET, PHP and Python, bringing LLMs into working systems. Syktyvkar, working remotely. Hobby — studying game development.",
+    "experience": {
+      "title": "Experience",
+      "now": "present",
+      "motorika": {
+        "name": "Motorica",
+        "role": "lead software engineer",
+        "text": "Microservices in Docker, Bitrix24, 1C and ERP integrations, ETL on Airflow. Built SmartDesk and AIWiki. Initiated code review, automated tests and ADR."
+      },
+      "konsultant": {
+        "name": "ConsultantPlus Komi",
+        "role": "backend developer",
+        "text": "REST API on ASP.NET Core, SSRS reporting, Asterisk telephony in CRM. MS SQL sync with Bitrix24 removed manual data entry."
+      }
     },
     "contact": {
       "title": "Contacts",
-      "telegram": "Message me on Telegram"
+      "telegram": "Message me on Telegram",
+      "max": "Contact via MAX"
     }
   }
 }
