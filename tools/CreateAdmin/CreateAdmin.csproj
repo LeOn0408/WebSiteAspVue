@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>CreateAdmin</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\webapi\webapi.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Фиксируем версию EF Core Relational, чтобы устранить конфликт
+         (Pomelo 8.0.2 тянет 8.0.2, а webapi использует 8.0.11). -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="8.0.11" />
+  </ItemGroup>
+
+</Project>

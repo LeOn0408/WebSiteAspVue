@@ -1,7 +1,10 @@
+using System.Net;
 using System.Text;
+using System.Threading.RateLimiting;
 using Mapster;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.CookiePolicy;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using webapi;
@@ -77,13 +80,35 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
 
 builder.Services.AddAuthorization();
 
+// Доверяем X-Forwarded-For только от локального прокси, иначе IP можно подделать.
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor;
+    options.KnownProxies.Add(IPAddress.Loopback);
+    options.KnownProxies.Add(IPAddress.IPv6Loopback);
+});
+
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    // Фиксированное окно: не более 5 попыток в минуту на IP.
+    options.AddPolicy("auth", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 5,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            }));
+});
+
 builder.Services.AddMapster();
 
 builder.Services.AddSingleton<SecurePasswordService>();
 builder.Services.AddTransient<IBlogService, BlogService>();
 builder.Services.AddTransient<IUserService, UserService>(); 
 builder.Services.AddTransient<AuthenticateService>();
-builder.Services.AddTransient<DataSeeder>();
 
 
 
@@ -103,6 +128,7 @@ builder.Services.AddDbContext<DataContext>(options =>
 
 var app = builder.Build();
 
+app.UseForwardedHeaders();
 app.UseExceptionHandler();
 app.UseHttpsRedirection();
 app.UseDefaultFiles();
@@ -120,6 +146,8 @@ app.UseCookiePolicy(new CookiePolicyOptions
 app.UseAuthentication();
 app.UseAuthorization();
 
+app.UseRateLimiter();
+
 
 if (app.Environment.IsDevelopment())
 {
@@ -130,20 +158,5 @@ if (app.Environment.IsDevelopment())
 
 app.MapControllers();
 app.MapFallbackToFile("index.html");
-
-using (var scope = app.Services.CreateScope())
-{
-    var services = scope.ServiceProvider;
-    try
-    {
-        var seeder = services.GetRequiredService<DataSeeder>();
-        await seeder.SeedAdminAsync();
-    }
-    catch (Exception ex)
-    {
-        var logger = services.GetRequiredService<ILogger<Program>>();
-        logger.LogError(ex, "Ошибка при создании начальных данных (seed).");
-    }
-}
 
 app.Run();
